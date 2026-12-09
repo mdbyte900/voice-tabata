@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -81,6 +82,8 @@ fun HomeScreen(
     uiState: MainUiState,
     speechState: SpeechUiState,
     onMicClick: () -> Unit,
+    onStopRecording: () -> Unit,
+    onCancelRecording: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenManualInput: () -> Unit,
     onCloseManualInput: () -> Unit,
@@ -161,9 +164,11 @@ fun HomeScreen(
                 VoiceMicHero(
                     isListening = isListening,
                     isGenerating = uiState.isGenerating,
-                    partialText = (speechState as? SpeechUiState.Listening)?.partialText.orEmpty(),
+                    transcript = (speechState as? SpeechUiState.Listening)?.transcript.orEmpty(),
                     lastPrompt = uiState.lastPrompt,
                     onMicClick = onMicClick,
+                    onStopRecording = onStopRecording,
+                    onCancelRecording = onCancelRecording,
                 )
             }
 
@@ -281,9 +286,11 @@ fun HomeScreen(
 private fun VoiceMicHero(
     isListening: Boolean,
     isGenerating: Boolean,
-    partialText: String,
+    transcript: String,
     lastPrompt: String,
     onMicClick: () -> Unit,
+    onStopRecording: () -> Unit,
+    onCancelRecording: () -> Unit,
 ) {
     val transition = rememberInfiniteTransition(label = "micPulse")
     val pulseScale by transition.animateFloat(
@@ -333,7 +340,10 @@ private fun VoiceMicHero(
                 modifier = Modifier
                     .size(148.dp)
                     .clip(CircleShape)
-                    .clickable(enabled = !isGenerating, onClick = onMicClick),
+                    .clickable(
+                        enabled = !isGenerating,
+                        onClick = if (isListening) onStopRecording else onMicClick,
+                    ),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (isGenerating) {
@@ -372,19 +382,61 @@ private fun VoiceMicHero(
                 }
             }
             isListening -> {
-                Text(
-                    text = "Listening... tap mic to stop",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = PhaseWork,
-                )
-                Text(
-                    text = partialText.ifBlank { "Describe your Tabata workout..." },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = DangerRed.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, DangerRed.copy(alpha = 0.5f)),
+                ) {
+                    Text(
+                        text = "Recording continuously...",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = DangerRed,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SurfaceDark,
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = transcript.ifBlank { "Speak your workout... pause anytime, I'll keep listening until you tap Stop Recording." },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (transcript.isBlank()) TextSecondary else TextPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                    )
+                }
+
+                Button(
+                    onClick = onStopRecording,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DangerRed,
+                        contentColor = Color.White,
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Stop,
+                        contentDescription = null,
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Stop Recording",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+
+                TextButton(onClick = onCancelRecording) {
+                    Text("Cancel", color = TextSecondary)
+                }
             }
             else -> {
                 Text(
@@ -543,6 +595,8 @@ private fun HomeScreenPreview() {
             ),
             speechState = SpeechUiState.Idle,
             onMicClick = {},
+            onStopRecording = {},
+            onCancelRecording = {},
             onOpenSettings = {},
             onOpenManualInput = {},
             onCloseManualInput = {},

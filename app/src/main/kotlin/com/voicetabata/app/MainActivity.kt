@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
 
                 fun triggerSpeechCapture() {
                     if (speechState is SpeechUiState.Listening) {
-                        voiceRecognizer.stopListening()
+                        voiceRecognizer.stopRecordingAndSubmit()
                         return
                     }
                     val hasAudioPerm = ContextCompat.checkSelfPermission(
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(uiState.screen) {
                     if (uiState.screen != AppScreen.HOME && speechState is SpeechUiState.Listening) {
-                        voiceRecognizer.stopListening()
+                        voiceRecognizer.cancelRecording()
                     }
                 }
 
@@ -119,6 +119,8 @@ class MainActivity : ComponentActivity() {
                             uiState = uiState,
                             speechState = speechState,
                             onMicClick = { triggerSpeechCapture() },
+                            onStopRecording = { voiceRecognizer.stopRecordingAndSubmit() },
+                            onCancelRecording = { voiceRecognizer.cancelRecording() },
                             onOpenSettings = { viewModel.openSettings() },
                             onOpenManualInput = { viewModel.openManualInput() },
                             onCloseManualInput = { viewModel.closeManualInput() },
